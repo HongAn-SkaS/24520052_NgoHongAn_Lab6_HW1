@@ -1,0 +1,10 @@
+{
+  "name": "himass-media-platform",
+  "private": true,
+  "scripts": {
+    "typecheck": "npm --prefix apps/web run typecheck && npm --prefix apps/api run typecheck",
+    "lint": "npm --prefix apps/web run lint",
+    "test": "npm --prefix apps/web run test && npm --prefix apps/api run test",
+    "e2e": "npm --prefix apps/web run e2e"
+  }
+}
