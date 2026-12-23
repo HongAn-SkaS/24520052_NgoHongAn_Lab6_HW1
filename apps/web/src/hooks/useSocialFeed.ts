@@ -1,7 +1,14 @@
+import Pusher from 'pusher-js';
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api';
-import { mergeInitial, removeById, replaceOptimistic, type FeedPost } from '../lib/feed';
-import { PostListSchema, type Post } from '../types/post';
+import {
+  mergeIncoming,
+  mergeInitial,
+  removeById,
+  replaceOptimistic,
+  type FeedPost,
+} from '../lib/feed';
+import { PostListSchema, PostSchema, type Post } from '../types/post';
 
 export function useSocialFeed() {
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -21,6 +28,26 @@ export function useSocialFeed() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
+  }, []);
+
+  // Real-time delta sync: ONE subscription for the component lifetime, fully torn down on unmount
+  useEffect(() => {
+    const pusher = new Pusher(import.meta.env.VITE_PUSHER_KEY, {
+      cluster: import.meta.env.VITE_PUSHER_CLUSTER,
+    });
+    const channel = pusher.subscribe('posts');
+
+    channel.bind('inserted', (raw: unknown) => {
+      const parsed = PostSchema.safeParse(raw); // never trust a websocket payload
+      if (!parsed.success) return;
+      setPosts((prev) => mergeIncoming(prev, parsed.data)); // dedupe by _id
+    });
+
+    return () => {
+      channel.unbind_all();
+      pusher.unsubscribe('posts');
+      pusher.disconnect();
+    };
   }, []);
 
   const addOptimistic = useCallback((post: FeedPost) => setPosts((prev) => [post, ...prev]), []);
