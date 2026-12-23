@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { postsRouter } from './routes/posts.js';
+import { mediaRouter } from './routes/media.js';
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.get('/api/v2/health', (_req, res) => {
 });
 
 
+app.use('/api/v2/media', mediaRouter);
 app.use('/api/v2/posts', postsRouter);
 app.use(errorHandler);
 
